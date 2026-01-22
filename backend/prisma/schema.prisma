@@ -1,0 +1,85 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+
+  }
+
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  username  String   @unique
+  playerId  String   @unique  
+  createdAt DateTime @default(now())
+  history      MatchHistory[]
+  loadouts  Loadout[]
+
+  // Friends System (Many-to-Many self-relation)
+  friends   User[] @relation("UserFriends")
+  friendOf  User[] @relation("UserFriends")
+}
+
+model Loadout {
+  id          String   @id @default(uuid())
+  name        String
+  gridSize    Int      // e.g., 5, 6, 7 (to represent 5x5, 6x6)
+  
+  // Storing the actual numbers [1, 5, 22, ...] as a JSON array
+  arrangement Json     
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Link to User
+  user        User     @relation(fields: [userId], references: [playerId])
+  userId      String
+}
+
+
+enum RoomStatus {
+  ACTIVE
+  IN_PROGRESS
+  CLOSED
+}
+
+model Room {
+  id                String       @id @default(uuid())
+  roomCode          String       @unique
+  hostId            String
+  status            RoomStatus   @default(ACTIVE) // Replaced the boolean
+  createdAt         DateTime     @default(now())
+  participants      String[]
+  participantCount  Int
+}
+
+model GameSession {
+  id             String         @id @default(uuid())
+  gridSize       Int            
+  
+  drawnNumbers   Int[]          // The sequence of balls
+  turnOrder      String[]       // Array of UserIds in calling order [P1, P2, P3]
+  playerResults  MatchHistory[]
+  winnerId       String?        // ID of the person who hit the line goal first
+  createdAt      DateTime       @default(now())
+}
+model MatchHistory {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [playerId])
+  sessionId    String
+  session      GameSession @relation(fields: [sessionId], references: [id])
+  
+  position     Int?
+  loadout      Json        
+  linesCount   Int         @default(0) // Final count of completed lines
+}
